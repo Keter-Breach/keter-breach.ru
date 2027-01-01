@@ -5,6 +5,7 @@ on:
     branches:
       - feat/keter-android-apk-v2
       - fix/android-black-screen-v3
+      - tune/android-movement-camera-v1
 permissions:
   contents: read
 jobs:
