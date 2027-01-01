@@ -2569,6 +2569,11 @@ renderChapter(1);
   };
 
   let settings = loadSettings();
+  // Migrate older narrow mobile FOV defaults so an APK update does not keep the old tunnel-like view.
+  if (getControlMode() === "mobile" && settings.fieldOfView < 85) {
+    settings.fieldOfView = 90;
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (_) {}
+  }
   window.__keterVolume = settings.volume;
 
   function getControlMode() {
