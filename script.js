@@ -1820,6 +1820,7 @@ renderChapter(1);
   let originalInit3DMode = null;
   let overlay;
   let menuPanel;
+  let pauseMenuButton;
   let settingsPanel;
   let statusText;
   let vhsAmbient = null;
@@ -2378,6 +2379,10 @@ renderChapter(1);
       makeButton("＋  НОВАЯ ИГРА", newGame)
     );
 
+    pauseMenuButton = makeButton("↩  В ГЛАВНОЕ МЕНЮ", returnToMainMenu);
+    pauseMenuButton.style.display = "none";
+    menuPanel.appendChild(pauseMenuButton);
+
     menuPanel.appendChild(
       makeButton("▤  ДОСЬЕ КЛЮЧЕВЫХ СОТРУДНИКОВ", () => {
         hideOverlay();
@@ -2692,6 +2697,7 @@ renderChapter(1);
   // --------------------------------------------------
 
   function startOrContinue() {
+    if (pauseMenuButton) pauseMenuButton.style.display = "none";
     hideOverlay();
 
     if (!sessionStarted) {
@@ -2764,6 +2770,7 @@ renderChapter(1);
   }
 
   function returnToMainMenu() {
+    if (pauseMenuButton) pauseMenuButton.style.display = "none";
     pauseRequested = false;
     pauseVhsAmbient();
     window.__keterPaused = true;
@@ -2789,6 +2796,7 @@ renderChapter(1);
 
   function openPauseMenu() {
     if (!is3DVisible()) return;
+    if (pauseMenuButton) pauseMenuButton.style.display = "";
     pauseRequested = true;
     pauseVhsAmbient();
     window.__keterPaused = true;
@@ -2903,6 +2911,7 @@ renderChapter(1);
         window.__keterPaused = true;
         pauseVhsAmbient();
         moveForward = moveBackward = moveLeft = moveRight = isSprinting = false;
+        if (pauseMenuButton) pauseMenuButton.style.display = "";
         showOverlay(menuPanel);
         setStatus("Пауза");
       }
@@ -2923,6 +2932,7 @@ renderChapter(1);
         window.__keterPaused = true;
         pauseVhsAmbient();
         moveForward = moveBackward = moveLeft = moveRight = isSprinting = false;
+        if (pauseMenuButton) pauseMenuButton.style.display = "";
         showOverlay(menuPanel);
         setStatus("Окно потеряло фокус. Нажмите «Начать / продолжить».");
       }
