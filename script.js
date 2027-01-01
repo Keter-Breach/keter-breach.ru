@@ -168,22 +168,25 @@ function dataTexture(size, draw) {
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.encoding = THREE.LinearEncoding;
-  texture.anisotropy = 4;
+  texture.anisotropy = Math.min(renderer?.capabilities?.getMaxAnisotropy?.() || 1, isTouchDevice() ? 2 : 4);
   return texture;
 }
 
 // Procedural PBR detail maps: grayscale bump + roughness maps, kept separate
 // from the albedo texture so color noise never becomes exaggerated relief.
 function makeSurfaceMaps(kind) {
-  // Layered procedural PBR maps: broad stains, fine aggregate, scratches and edge wear.
-  // Keep these maps generated locally so the browser build has no external texture dependency.
-  const bump = dataTexture(512, (g, size) => {
+  // На телефоне сохраняем рельеф, но создаём карты меньшего размера и с меньшим
+  // числом штрихов: качество заметно лучше, чем при полном отключении bump maps.
+  const mobile = isTouchDevice();
+  const bumpSize = mobile ? 256 : 512;
+  const detailScale = mobile ? 0.25 : 1;
+  const bump = dataTexture(bumpSize, (g, size) => {
     const base = kind === 'concrete' ? 118 : kind === 'steel' ? 132 : kind === 'paint' ? 124 : 120;
     g.fillStyle = 'rgb(' + base + ',' + base + ',' + base + ')';
     g.fillRect(0, 0, size, size);
 
     // Fine grain and pits at several scales.
-    for (let i = 0; i < (kind === 'concrete' ? 4200 : 2400); i++) {
+    for (let i = 0; i < Math.round((kind === 'concrete' ? 4200 : 2400) * detailScale); i++) {
       const v = Math.max(0, Math.min(255, base + (Math.random() - 0.5) * (kind === 'concrete' ? 76 : 48)));
       const alpha = kind === 'concrete' ? 0.18 : 0.13;
       g.fillStyle = 'rgba(' + Math.round(v) + ',' + Math.round(v) + ',' + Math.round(v) + ',' + alpha + ')';
@@ -194,7 +197,7 @@ function makeSurfaceMaps(kind) {
 
     // Cloudy discoloration and damp marks for plaster/concrete/paint.
     if (kind === 'concrete' || kind === 'paint') {
-      for (let i = 0; i < 28; i++) {
+      for (let i = 0; i < Math.max(7, Math.round(28 * detailScale)); i++) {
         const x = Math.random() * size, y = Math.random() * size;
         const rx = 8 + Math.random() * 54, ry = 6 + Math.random() * 38;
         const grad = g.createRadialGradient(x, y, 0, x, y, Math.max(rx, ry));
@@ -209,18 +212,18 @@ function makeSurfaceMaps(kind) {
 
     // Scratches, brushed metal grain, and occasional worn paint chips.
     if (kind === 'steel') {
-      for (let i = 0; i < 160; i++) {
+      for (let i = 0; i < Math.round(160 * detailScale); i++) {
         const x = Math.random() * size, y = Math.random() * size;
         g.strokeStyle = Math.random() > 0.5 ? 'rgba(230,230,230,0.24)' : 'rgba(18,22,22,0.27)';
         g.lineWidth = 0.5 + Math.random() * 1.5;
         g.beginPath(); g.moveTo(x, y); g.lineTo(x + (Math.random() - 0.5) * 5, y + 8 + Math.random() * 70); g.stroke();
       }
-      for (let i = 0; i < 30; i++) {
+      for (let i = 0; i < Math.round(30 * detailScale); i++) {
         g.fillStyle = Math.random() > 0.5 ? 'rgba(115,65,32,0.3)' : 'rgba(15,19,20,0.3)';
         g.fillRect(Math.random() * size, Math.random() * size, 2 + Math.random() * 8, 2 + Math.random() * 12);
       }
     } else if (kind === 'paint') {
-      for (let i = 0; i < 45; i++) {
+      for (let i = 0; i < Math.round(45 * detailScale); i++) {
         const x = Math.random() * size, y = Math.random() * size;
         g.fillStyle = Math.random() > 0.5 ? 'rgba(35,38,36,0.24)' : 'rgba(225,220,205,0.18)';
         g.beginPath(); g.ellipse(x, y, 1 + Math.random() * 5, 1 + Math.random() * 3, Math.random(), 0, Math.PI * 2); g.fill();
@@ -230,7 +233,7 @@ function makeSurfaceMaps(kind) {
     // Fine cracks in concrete, with small branches.
     if (kind === 'concrete') {
       g.lineWidth = 0.8;
-      for (let i = 0; i < 24; i++) {
+      for (let i = 0; i < Math.round(24 * detailScale); i++) {
         let x = Math.random() * size, y = Math.random() * size;
         g.strokeStyle = Math.random() > 0.5 ? 'rgba(30,32,30,0.34)' : 'rgba(220,220,210,0.22)';
         g.beginPath(); g.moveTo(x, y);
@@ -247,17 +250,17 @@ function makeSurfaceMaps(kind) {
     }
   });
 
-  const roughness = dataTexture(256, (g, size) => {
+  const roughness = dataTexture(mobile ? 128 : 256, (g, size) => {
     const base = kind === 'steel' ? 142 : kind === 'paint' ? 184 : 204;
     g.fillStyle = 'rgb(' + base + ',' + base + ',' + base + ')';
     g.fillRect(0, 0, size, size);
-    for (let i = 0; i < 1800; i++) {
+    for (let i = 0; i < (mobile ? 450 : 1800); i++) {
       const v = Math.max(0, Math.min(255, base + (Math.random() - 0.5) * 72));
       g.fillStyle = 'rgba(' + Math.round(v) + ',' + Math.round(v) + ',' + Math.round(v) + ',' + (kind === 'steel' ? 0.18 : 0.22) + ')';
       g.fillRect(Math.random() * size, Math.random() * size, 1 + Math.random() * 4, 1 + Math.random() * 4);
     }
     // Greasy hand marks and worn patches make roughness vary instead of looking uniformly plastic.
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < (mobile ? 8 : 22); i++) {
       const x = Math.random() * size, y = Math.random() * size, r = 3 + Math.random() * 18;
       const grad = g.createRadialGradient(x, y, 0, x, y, r);
       grad.addColorStop(0, 'rgba(30,30,30,0.22)');
@@ -511,18 +514,12 @@ function buildMaterials() {
   // bump/roughness maps: мобильный GPU тратит на них много ресурсов в каждом пикселе.
   const mobileDevice = isTouchDevice();
   const M = (t, r, m = 0, detail = 'concrete', bumpScale = 0.035) => {
-    if (mobileDevice) {
-      return new THREE.MeshStandardMaterial({
-        map: t, roughness: Math.min(1, r), metalness: m,
-        envMapIntensity: 0.24
-      });
-    }
     const maps = makeSurfaceMaps(detail);
     return new THREE.MeshStandardMaterial({
       map: t, roughness: Math.min(1, r), metalness: m,
       bumpMap: maps.bump, bumpScale: bumpScale * 0.78,
       roughnessMap: maps.roughness,
-      envMapIntensity: 0.32
+      envMapIntensity: mobileDevice ? 0.24 : 0.32
     });
   };
   const fl = TEX.metal(); fl.repeat.set(18, 24);
@@ -575,7 +572,7 @@ function scaleBoxUV(geo, w, h, d, tile = 4) {
 }
 
 function makeDust() { // мелкая пыль и редкие частицы в лучах фонаря
-  const n = 300, pos = new Float32Array(n * 3);
+  const n = isTouchDevice() ? 64 : 300, pos = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
     pos[i * 3] = (rnd() - 0.5) * 22;
     pos[i * 3 + 1] = 0.08 + rnd() * 2.8;
@@ -594,6 +591,8 @@ function makeDust() { // мелкая пыль и редкие частицы в
 // === 3. 3D ДВИЖОК ===
 let scene, camera, renderer, flashlight, world, hintEl, toastEl, firstPersonRig;
 let initialized = false;
+let mobileCullClock = 0;
+const mobileCullPosition = new THREE.Vector3();
 let flashlightOn = true, battery = 100;
 let lowBatteryStaticPlayed = false;
 let wakeupProgress = 0;
@@ -1181,10 +1180,16 @@ function build10ZonesMap() {
   }
 
   function addPointLight(x, z, color = 0xffa040, y = 2.8) {
-    const light = new THREE.PointLight(color, 0.42, 8);
-    light.position.set(x, y, z); world.add(light);
-    if (color === 0xff3322 || color === 0x40ffee) flickers.push({ light, base: 0.42 });
-    box(new THREE.MeshBasicMaterial({ color: color === 0xff3322 ? 0x4d0b0b : 0x554a2c }), 0.8, 0.1, 0.3, x, 3.1, z);
+    if (!isTouchDevice()) {
+      const light = new THREE.PointLight(color, 0.42, 8);
+      light.position.set(x, y, z); world.add(light);
+      if (color === 0xff3322 || color === 0x40ffee) flickers.push({ light, base: 0.42 });
+    }
+    // На Android цвет аварийного светильника остаётся видимым через emissive,
+    // но десятки дополнительных динамических PointLight не грузят GPU.
+    const lampColor = isTouchDevice() ? color : (color === 0xff3322 ? 0x4d0b0b : 0x554a2c);
+    const lampMat = new THREE.MeshBasicMaterial({ color: lampColor });
+    box(lampMat, 0.8, 0.1, 0.3, x, 3.1, z);
   }
 
   const mkTable = (x, z) => {
@@ -1487,7 +1492,7 @@ function build10ZonesMap() {
         box(darkMat, 1.2, 2.2, 1.2, s * 14.2, 1.1, mid);
         box(redMat(), 0.06, 0.06, 0.06, s * 13.58, 1.7, mid - 0.2);
         box(redMat(), 0.06, 0.06, 0.06, s * 13.58, 1.7, mid + 0.2);
-        if (s < 0) { const l = new THREE.PointLight(0xff2200, 2, 9); l.position.set(s * 13, 2.2, mid); world.add(l); }
+        if (s < 0 && !isTouchDevice()) { const l = new THREE.PointLight(0xff2200, 2, 9); l.position.set(s * 13, 2.2, mid); world.add(l); }
       }
     });
   });
@@ -1774,6 +1779,26 @@ function animate3D() {
   prevTime = time;
 
   const locked = isLocked();
+  if (isTouchDevice() && world) {
+    mobileCullClock += delta;
+    if (mobileCullClock >= 0.35) {
+      mobileCullClock = 0;
+      const maxDistanceSq = 42 * 42;
+      world.traverse((object) => {
+        if (!object.isMesh || !object.geometry || object.userData.mobileCullSkip) return;
+        if (!object.geometry.boundingSphere) object.geometry.computeBoundingSphere();
+        const radius = object.geometry.boundingSphere?.radius || 0;
+        // Большие полы, потолки и протяжённые стены не отключаем целиком.
+        if (radius > 24) return;
+        object.getWorldPosition(mobileCullPosition);
+        const dx = mobileCullPosition.x - camera.position.x;
+        const dy = mobileCullPosition.y - camera.position.y;
+        const dz = mobileCullPosition.z - camera.position.z;
+        const limit = 42 + Math.min(radius, 5);
+        object.visible = dx * dx + dy * dy + dz * dz <= limit * limit;
+      });
+    }
+  }
   if (hintEl) hintEl.style.display = isTouchDevice() ? "none" : (locked ? "none" : "block");
   if (mobileControlsRoot) mobileControlsRoot.style.display = isTouchDevice() ? "block" : "none";
 
@@ -1907,7 +1932,9 @@ function animate3D() {
 
   // Ошибка HUD/мини-карты не должна останавливать 3D-рендер.
   try {
-    drawMinimap();
+    if (!isTouchDevice() || (Math.floor(time / 125) !== Math.floor((time - delta * 1000) / 125))) {
+      drawMinimap();
+    }
   } catch (error) {
     console.error("[KETER] Ошибка мини-карты:", error);
   }
@@ -2911,7 +2938,7 @@ renderChapter(1);
       const profile = (mobileDevice ? mobileProfiles : desktopProfiles)[settings.quality] ||
         (mobileDevice ? mobileProfiles.medium : desktopProfiles.medium);
 
-      const ratio = Math.min(window.devicePixelRatio || 1, profile.pixelRatio);
+      const ratio = Math.min(window.devicePixelRatio || 1, mobileDevice ? Math.max(profile.pixelRatio, 1.25) : profile.pixelRatio);
 
       renderer.setPixelRatio(ratio);
       renderer.setSize(window.innerWidth, window.innerHeight);
@@ -2928,15 +2955,9 @@ renderChapter(1);
 
       const container = el("three-container");
       if (container) {
-        if (mobileDevice) {
-          // CSS-фильтр поверх всего WebGL-экрана создаёт лишний полноэкранный проход.
-          // Цвет и яркость на телефоне задаются самим рендерером.
-          container.style.filter = "none";
-        } else {
-          const displayBrightness = clamp(settings.brightness / 0.95, 0.72, 1.3);
-          container.style.filter =
-            `contrast(1.08) brightness(${displayBrightness.toFixed(2)}) sepia(0.08) saturate(0.76)`;
-        }
+        const displayBrightness = clamp(settings.brightness / 0.95, 0.72, 1.3);
+        container.style.filter =
+          `contrast(1.08) brightness(${displayBrightness.toFixed(2)}) sepia(0.08) saturate(0.76)`;
       }
     } catch (error) {
       console.warn("[KETER] Не удалось применить графику:", error);
