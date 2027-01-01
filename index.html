@@ -344,7 +344,15 @@
       setStatus("ЗАПУСК ИГРОВОГО МОДУЛЯ");
       const gameScript = document.createElement("script");
       gameScript.src = "./script.js";
-      gameScript.onload = hideLoader;
+      gameScript.onload = function () {
+        // Пролог загружается строго после игрового ядра: он расширяет
+        // init3DMode / animate3D / interact3D, не заменяя карту D-12.
+        const prologueScript = document.createElement("script");
+        prologueScript.src = "./prologue.js";
+        prologueScript.onload = hideLoader;
+        prologueScript.onerror = showError;
+        document.body.appendChild(prologueScript);
+      };
       gameScript.onerror = showError;
       document.body.appendChild(gameScript);
     }
