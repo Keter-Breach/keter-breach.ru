@@ -112,7 +112,7 @@
     event.preventDefault();
     const dx = event.clientX - state.lastX, dy = event.clientY - state.lastY;
     state.lastX = event.clientX; state.lastY = event.clientY;
-    camera.rotation.y -= dx * 0.0042; camera.rotation.x -= dy * 0.0042;
+    camera.rotation.y -= dx * 0.0075; camera.rotation.x -= dy * 0.0075;
     camera.rotation.x = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, camera.rotation.x));
   });
   function resetLook(event) { if (!event || event.pointerId === state.lookId) state.lookId = null; }
