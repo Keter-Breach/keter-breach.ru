@@ -1305,7 +1305,11 @@ function build10ZonesMap() {
   walls = []; interactiveItems = []; eventTriggers = []; doors = {}; flickers = []; pickupAnimations = [];
 
   const ceilingMat = MAT.ceil;
-  const roomFloor = new THREE.MeshStandardMaterial({ color: 0x303638, roughness: 0.94 });
+  const roomFloor = new THREE.MeshStandardMaterial({
+    color: 0x777777, roughness: 0.94, map: MAT.surfaceTextures.concrete.clone()
+  });
+  roomFloor.map.repeat.set(2, 16);
+  roomFloor.map.needsUpdate = true;
   const cabMat = MAT.cab;
   const bedMat = MAT.bed;
   const darkMat = MAT.keter;
