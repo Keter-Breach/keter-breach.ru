@@ -507,7 +507,16 @@ function loadImageTexture(path, material, repeatX = 1, repeatY = 1) {
 function buildMaterials() {
   // Color maps describe albedo only. Surface relief and microsurface roughness
   // use independent linear-space data maps, as expected by a PBR material.
+  // На Android сохраняем цветовые текстуры и материалы, но отключаем дорогие
+  // bump/roughness maps: мобильный GPU тратит на них много ресурсов в каждом пикселе.
+  const mobileDevice = isTouchDevice();
   const M = (t, r, m = 0, detail = 'concrete', bumpScale = 0.035) => {
+    if (mobileDevice) {
+      return new THREE.MeshStandardMaterial({
+        map: t, roughness: Math.min(1, r), metalness: m,
+        envMapIntensity: 0.24
+      });
+    }
     const maps = makeSurfaceMaps(detail);
     return new THREE.MeshStandardMaterial({
       map: t, roughness: Math.min(1, r), metalness: m,
@@ -2886,24 +2895,29 @@ renderChapter(1);
     try {
       if (typeof renderer === "undefined" || !renderer) return;
 
-      // Keep quality levels visibly distinct even on DPR=1 displays.
-      // Pixel ratio controls the WebGL drawing buffer; the canvas keeps its CSS size.
-      const profile = {
+      // Отдельные профили Android: даже пресет High не включает тени
+      // и не поднимает внутреннее разрешение выше безопасного лимита.
+      const mobileDevice = isTouchDevice();
+      const mobileProfiles = {
+        low: { pixelRatio: 0.8, shadows: false },
+        medium: { pixelRatio: 1.0, shadows: false },
+        high: { pixelRatio: 1.15, shadows: false }
+      };
+      const desktopProfiles = {
         low: { pixelRatio: 0.75, shadows: false },
         medium: { pixelRatio: 1.0, shadows: false },
         high: { pixelRatio: 1.5, shadows: true }
-      }[settings.quality] || {
-        pixelRatio: 1.0,
-        shadows: false
       };
+      const profile = (mobileDevice ? mobileProfiles : desktopProfiles)[settings.quality] ||
+        (mobileDevice ? mobileProfiles.medium : desktopProfiles.medium);
 
-      const ratio = profile.pixelRatio;
+      const ratio = Math.min(window.devicePixelRatio || 1, profile.pixelRatio);
 
       renderer.setPixelRatio(ratio);
       renderer.setSize(window.innerWidth, window.innerHeight);
 
       // Shadow toggle is honored only by the High preset to protect weaker GPUs.
-      const shadowsEnabled = Boolean(settings.shadows && profile.shadows);
+      const shadowsEnabled = !mobileDevice && Boolean(settings.shadows && profile.shadows);
       renderer.shadowMap.enabled = shadowsEnabled;
 
       if (typeof flashlight !== "undefined" && flashlight) {
@@ -2914,11 +2928,15 @@ renderChapter(1);
 
       const container = el("three-container");
       if (container) {
-        // Связываем ползунок экспозиции и с постобработочным фильтром,
-        // чтобы настройка была заметна даже в затемнённой VHS-сцене.
-        const displayBrightness = clamp(settings.brightness / 0.95, 0.72, 1.3);
-        container.style.filter =
-          `contrast(1.08) brightness(${displayBrightness.toFixed(2)}) sepia(0.08) saturate(0.76)`;
+        if (mobileDevice) {
+          // CSS-фильтр поверх всего WebGL-экрана создаёт лишний полноэкранный проход.
+          // Цвет и яркость на телефоне задаются самим рендерером.
+          container.style.filter = "none";
+        } else {
+          const displayBrightness = clamp(settings.brightness / 0.95, 0.72, 1.3);
+          container.style.filter =
+            `contrast(1.08) brightness(${displayBrightness.toFixed(2)}) sepia(0.08) saturate(0.76)`;
+        }
       }
     } catch (error) {
       console.warn("[KETER] Не удалось применить графику:", error);
