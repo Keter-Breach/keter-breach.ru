@@ -596,6 +596,23 @@ function createOpeningElevator() {
   const trim = new THREE.MeshStandardMaterial({ color: 0x737b79, roughness: 0.55, metalness: 0.78 });
   const red = new THREE.MeshStandardMaterial({ color: 0x3a1112, emissive: 0x9d1515, emissiveIntensity: 0.65 });
   const screen = new THREE.MeshStandardMaterial({ color: 0x07130f, emissive: 0x1b8c5c, emissiveIntensity: 0.8 });
+  const displayCanvas = document.createElement("canvas");
+  displayCanvas.width = 256; displayCanvas.height = 128;
+  const displayContext = displayCanvas.getContext("2d");
+  const displayTexture = new THREE.CanvasTexture(displayCanvas);
+  displayTexture.encoding = THREE.sRGBEncoding;
+  const paintLiftDisplay = (top, bottom) => {
+    displayContext.fillStyle = "#03100b"; displayContext.fillRect(0, 0, 256, 128);
+    displayContext.strokeStyle = "#287b56"; displayContext.lineWidth = 3;
+    displayContext.strokeRect(5, 5, 246, 118);
+    displayContext.fillStyle = "#78d6a2"; displayContext.textAlign = "center";
+    displayContext.font = "bold 30px monospace"; displayContext.fillText(top, 128, 54);
+    displayContext.font = "bold 20px monospace"; displayContext.fillText(bottom, 128, 88);
+    displayTexture.needsUpdate = true;
+  };
+  paintLiftDisplay("SURFACE", "LEVEL 00");
+  screen.map = displayTexture;
+  screen.color.set(0xffffff);
   const addBox = (material, w, h, d, x, y, z) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
     mesh.position.set(x, y, z);
@@ -670,7 +687,7 @@ function createOpeningElevator() {
   group.add(label);
 
   scene.add(group);
-  return { group, cabinLight, ceilingPanel, startedAt: performance.now(), phase: "descent", elapsed: 0, blackout: null };
+  return { group, cabinLight, ceilingPanel, displayContext, displayTexture, paintLiftDisplay, startedAt: performance.now(), phase: "descent", elapsed: 0, blackout: null };
 }
 
 function updateOpeningElevator(delta, time) {
@@ -687,7 +704,11 @@ function updateOpeningElevator(delta, time) {
     intro.cabinLight.intensity = 0.72 + Math.random() * 0.18;
     camera.rotation.z = Math.sin(time * 0.025) * 0.003;
   } else if (t < 6.25) {
-    if (!intro.fallCue) { intro.fallCue = true; playSound("deny"); }
+    if (!intro.fallCue) {
+      intro.fallCue = true;
+      intro.paintLiftDisplay("DESCENDING", "LEVEL ERROR");
+      playSound("deny");
+    }
     const fall = Math.min(1, (t - 4.0) / 2.25);
     const acceleration = 1.8 + fall * 8.5;
     intro.group.position.y -= delta * acceleration;
@@ -706,17 +727,26 @@ function updateOpeningElevator(delta, time) {
     camera.rotation.x *= 0.92;
     camera.rotation.z *= 0.88;
   } else {
-    if (intro.group.parent) scene.remove(intro.group);
-    camera.position.set(0, 0.72, -8);
-    camera.rotation.set(0.22, Math.PI, 0);
-    if (intro.blackout && intro.blackout.parentNode) intro.blackout.parentNode.removeChild(intro.blackout);
-    intro.active = false;
-    elevatorIntro = null;
-    flashlight.intensity = 5.0;
-    wakeupProgress = 0;
-    wakeupActive = true;
-    camera.rotation.z = 0;
-    showToast("D-12 // ЛИФТ ОСТАНОВЛЕН. ВЫ НЕ ПОМНИТЕ, КАК ОКАЗАЛИСЬ ЗДЕСЬ.", 6200);
+    if (!intro.revealed) {
+      intro.revealed = true;
+      if (intro.group.parent) scene.remove(intro.group);
+      camera.position.set(0, 0.72, -8);
+      camera.rotation.set(0.22, Math.PI, 0);
+      flashlight.intensity = 5.0;
+      wakeupProgress = 0;
+      wakeupActive = true;
+      camera.rotation.z = 0;
+      showToast("D-12 // ЛИФТ ОСТАНОВЛЕН. ВЫ НЕ ПОМНИТЕ, КАК ОКАЗАЛИСЬ ЗДЕСЬ.", 6200);
+      if (intro.blackout) {
+        intro.blackout.style.transition = "opacity 1.8s ease-out";
+        requestAnimationFrame(() => { if (intro.blackout) intro.blackout.style.opacity = "0"; });
+        setTimeout(() => {
+          if (intro.blackout && intro.blackout.parentNode) intro.blackout.parentNode.removeChild(intro.blackout);
+        }, 1900);
+      }
+      intro.active = false;
+      elevatorIntro = null;
+    }
   }
 }
 
