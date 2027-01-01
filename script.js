@@ -366,6 +366,8 @@ function generateKeycardTexture(levelStr, colorHex) {
 
 // === 2b. ПРОЦЕДУРНЫЕ ТЕКСТУРЫ (рисуются на canvas, внешние файлы не нужны) ===
 let MAT = null, dust = null, flickers = [];
+// PBR detail maps are generated lazily only for desktop High/Ultra profiles.
+let pbrDetailMaps = null;
 let emergencyPulse = null;
 let eventPulseTimer = 0;
 let eventBlackoutTimer = 0;
@@ -386,7 +388,10 @@ function dataTexture(size, draw) {
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.encoding = THREE.LinearEncoding;
-  texture.anisotropy = 4;
+  const maxAnisotropy = renderer && renderer.capabilities
+    ? Math.max(1, Math.min(2, renderer.capabilities.getMaxAnisotropy()))
+    : 1;
+  texture.anisotropy = maxAnisotropy;
   return texture;
 }
 
@@ -3768,6 +3773,45 @@ renderChapter(1);
     }
   }
 
+  function applyPbrSurfaceDetail(enabled) {
+    if (!wallMaterial || !floorMaterial || !doorMaterial || !tableMaterial || !serverMaterial || !MAT) return;
+
+    if (enabled && !pbrDetailMaps) {
+      // Three compact grayscale map pairs; shared by compatible materials to limit GPU memory.
+      pbrDetailMaps = {
+        concrete: makeSurfaceMaps("concrete"),
+        steel: makeSurfaceMaps("steel"),
+        paint: makeSurfaceMaps("paint")
+      };
+    }
+
+    const applyMaps = (material, maps, bumpScale) => {
+      material.bumpMap = enabled ? maps.bump : null;
+      material.bumpScale = enabled ? bumpScale : 0;
+      material.roughnessMap = enabled ? maps.roughness : null;
+      material.needsUpdate = true;
+    };
+
+    if (enabled && pbrDetailMaps) {
+      applyMaps(wallMaterial, pbrDetailMaps.concrete, 0.026);
+      applyMaps(floorMaterial, pbrDetailMaps.concrete, 0.018);
+      applyMaps(MAT.ceil, pbrDetailMaps.concrete, 0.016);
+      applyMaps(doorMaterial, pbrDetailMaps.paint, 0.018);
+      applyMaps(MAT.cab, pbrDetailMaps.paint, 0.014);
+      applyMaps(tableMaterial, pbrDetailMaps.steel, 0.012);
+      applyMaps(serverMaterial, pbrDetailMaps.steel, 0.01);
+    } else {
+      [wallMaterial, floorMaterial, doorMaterial, tableMaterial, serverMaterial, MAT.ceil, MAT.cab]
+        .filter(Boolean)
+        .forEach(material => {
+          material.bumpMap = null;
+          material.bumpScale = 0;
+          material.roughnessMap = null;
+          material.needsUpdate = true;
+        });
+    }
+  }
+
   function applyGraphicsSettings() {
     if (!coreLoaded) return;
 
@@ -3785,6 +3829,8 @@ renderChapter(1);
       // На телефоне пресет тоже меняет разрешение рендера, но остаётся безопасный GPU-предел.
       const profile = profiles[settings.quality] || profiles.balanced;
       const deviceCap = touchDevice ? 0.88 : 1.5;
+      // Relief maps improve concrete/steel response on desktop; keep mobile GPU path lean.
+      applyPbrSurfaceDetail(!touchDevice && (settings.quality === "high" || settings.quality === "ultra"));
       const ratio = Math.min((window.devicePixelRatio || 1) * settings.renderScale, profile.pixelRatio, deviceCap);
       renderer.setPixelRatio(ratio);
       renderer.setSize(window.innerWidth, window.innerHeight);

@@ -29,6 +29,9 @@ assert.match(script, /wallMaterial = new THREE\.MeshStandardMaterial\(/, "starte
 assert.match(script, /floorMaterial = new THREE\.MeshStandardMaterial\(/, "starter map should use stable standard floor materials");
 assert.match(script, /wallMaterial\.map = surfaceTextures\.concrete/, "starter map should apply local procedural concrete texture");
 assert.match(script, /doorMaterial\.map = surfaceTextures\.door/, "doors should use local procedural wear and rust texture");
+assert.match(script, /function makeSurfaceMaps\(kind\)/, "procedural grayscale PBR maps should be available");
+assert.match(script, /applyPbrSurfaceDetail\(!touchDevice && \(settings\.quality === "high" \|\| settings\.quality === "ultra"\)\)/, "PBR relief should be limited to desktop High/Ultra profiles");
+assert.match(script, /material\.roughnessMap = enabled \? maps\.roughness : null/, "high-quality materials should use a separate roughness map");
 assert.match(script, /floorMaterial\.map\.repeat\.set\(42, 68\)/, "large floor texture should tile at a stable world scale");
 assert.match(script, /roomFloor\.map\.repeat\.set\(2, 16\)/, "lower technical floors should use a matching concrete texture");
 assert.doesNotMatch(script, /loadImageTexture\("textures\//, "starter map should not depend on external image textures");
