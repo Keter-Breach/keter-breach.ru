@@ -2938,7 +2938,7 @@ renderChapter(1);
       const profile = (mobileDevice ? mobileProfiles : desktopProfiles)[settings.quality] ||
         (mobileDevice ? mobileProfiles.medium : desktopProfiles.medium);
 
-      const ratio = Math.min(window.devicePixelRatio || 1, mobileDevice ? Math.max(profile.pixelRatio, 1.25) : profile.pixelRatio);
+      const ratio = Math.min(window.devicePixelRatio || 1, profile.pixelRatio);
 
       renderer.setPixelRatio(ratio);
       renderer.setSize(window.innerWidth, window.innerHeight);
