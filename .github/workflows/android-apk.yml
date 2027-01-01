@@ -1,4 +1,5 @@
 name: Build Android APK
+# Android movement/camera tuning validation
 on:
   workflow_dispatch:
   push:
