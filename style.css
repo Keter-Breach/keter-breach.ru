@@ -649,3 +649,292 @@ p#description {
   #three-container::before,
   .keter-loading::before { animation: none !important; }
 }
+
+
+/* === PROJECT: KETER UI POLISH v1 — menu + in-game field HUD === */
+#keter-overlay {
+  background:
+    linear-gradient(90deg, rgba(0,0,0,.78) 0%, rgba(0,0,0,.34) 48%, rgba(0,0,0,.12) 100%),
+    radial-gradient(ellipse at 78% 48%, rgba(117,24,20,.14), transparent 34%),
+    url("./menu-background.svg") center / cover no-repeat,
+    #020405;
+}
+#keter-overlay .keter-panel {
+  width: min(100%, 590px);
+  border-color: rgba(130,151,145,.36);
+  border-left: 2px solid rgba(181,59,51,.88);
+  background:
+    linear-gradient(145deg, rgba(5,9,11,.96), rgba(2,4,6,.91)),
+    #030607;
+  box-shadow: 0 34px 100px rgba(0,0,0,.78), inset 0 1px rgba(255,255,255,.035);
+}
+#keter-overlay .keter-panel::before {
+  height: 2px;
+  background: linear-gradient(90deg, #c44a40 0 12%, rgba(135,157,148,.48) 12% 100%);
+}
+#keter-overlay .keter-eyebrow {
+  color: #b6c4be;
+  font-size: 10px;
+  letter-spacing: .22em;
+}
+#keter-overlay .keter-title {
+  color: #f0f2ef;
+  letter-spacing: .07em;
+}
+#keter-overlay .keter-subtitle {
+  color: #9aa8a3;
+}
+.keter-launch-insignia {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: 4px 0 22px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(151,166,159,.18);
+}
+.keter-insignia-ring {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border: 1px solid rgba(193,76,66,.72);
+  border-radius: 50%;
+  color: #e6d9d5;
+  font: 700 20px/1 var(--head, Impact, sans-serif);
+  box-shadow: inset 0 0 18px rgba(180,45,38,.12), 0 0 18px rgba(180,45,38,.08);
+}
+.keter-insignia-copy {
+  color: #8d9b96;
+  font: 9px/1.6 var(--mono, monospace);
+  letter-spacing: .17em;
+}
+.keter-insignia-copy b {
+  color: #d3d9d5;
+  font-weight: 600;
+}
+.keter-menu-meta { margin: 8px 0 20px; }
+.keter-status-strip { gap: 7px; margin: 8px 0 10px; }
+.keter-status-cell {
+  border-color: rgba(124,145,137,.24);
+  background: rgba(11,17,18,.62);
+}
+.keter-status-cell span { color: #788984; }
+.keter-status-cell b { color: #c6d3cd; }
+.keter-status-cell b.warning { color: #e5a18e; }
+.keter-alert-banner {
+  border-color: rgba(160,67,58,.28);
+  border-left-color: #a9433a;
+  background: linear-gradient(90deg, rgba(91,25,22,.24), rgba(7,11,12,.54));
+  color: #bca29c;
+}
+.keter-launch-label {
+  margin: 0 0 8px;
+  color: #788983;
+  font: 10px/1.4 var(--mono, monospace);
+  letter-spacing: .2em;
+}
+#keter-main-menu .keter-button {
+  min-height: 48px;
+  padding: 13px 16px;
+  border-color: rgba(133,151,143,.28);
+  background: linear-gradient(100deg, rgba(18,25,26,.88), rgba(5,9,10,.88));
+  color: #d4ddd8;
+  letter-spacing: .08em;
+}
+#keter-main-menu .keter-button.primary {
+  color: #f5eeeb;
+  border-color: rgba(192,75,65,.72);
+  background: linear-gradient(100deg, rgba(111,35,31,.92), rgba(54,17,17,.94));
+  box-shadow: inset 3px 0 #c24a40, 0 7px 22px rgba(0,0,0,.2);
+}
+#keter-main-menu .keter-button:hover,
+#keter-main-menu .keter-button:focus-visible {
+  border-color: #b85b51;
+  color: #fff;
+  background: linear-gradient(100deg, rgba(72,28,26,.9), rgba(10,14,15,.95));
+}
+.keter-terminal-footer {
+  color: #687671;
+  letter-spacing: .12em;
+}
+
+/* 3D field HUD: compact, readable and visually integrated with the facility. */
+#three-container {
+  background: #020405;
+  color: #d7e0dc;
+}
+#three-container .crosshair {
+  width: 18px;
+  height: 18px;
+  border: 1px solid rgba(211,224,216,.68);
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 10px rgba(0,0,0,.55), inset 0 0 5px rgba(0,0,0,.45);
+}
+#three-container .crosshair::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  transform: translate(-50%,-50%);
+  background: #e2e8e4;
+  box-shadow: 0 0 5px rgba(230,240,235,.65);
+}
+#three-container .crosshair::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 1px solid rgba(202,214,207,.18);
+  border-radius: 50%;
+}
+#three-container #hud {
+  top: 18px;
+  left: 18px;
+  width: min(258px, calc(100vw - 150px));
+  padding: 13px 15px 12px;
+  border: 1px solid rgba(146,164,157,.24);
+  border-left: 2px solid rgba(175,63,55,.82);
+  border-radius: 2px;
+  background: linear-gradient(135deg, rgba(4,8,10,.88), rgba(5,8,9,.64));
+  color: #c6d1cc;
+  box-shadow: 0 12px 32px rgba(0,0,0,.32);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+  font: 10px/1.55 var(--mono, "Courier New", monospace);
+  letter-spacing: .07em;
+}
+#three-container #hud::before {
+  content: "FIELD TERMINAL  //  LIVE";
+  display: block;
+  margin: 0 0 9px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid rgba(146,164,157,.18);
+  color: #8d9d96;
+  font-size: 8px;
+  letter-spacing: .2em;
+}
+#three-container #hud > div:first-child {
+  margin-bottom: 8px !important;
+  color: #e2e8e4 !important;
+  font-size: 10px;
+  letter-spacing: .1em;
+}
+#three-container #hud > div:nth-child(2) {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: #91a19a;
+}
+#three-container #hud #battery-level {
+  color: #e4e9e5 !important;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+#three-container #hud > div:nth-child(3) {
+  margin-top: 9px !important;
+  padding-top: 8px;
+  border-top: 1px solid rgba(146,164,157,.14);
+  color: #82918b !important;
+  font-size: 9px !important;
+  line-height: 1.7 !important;
+}
+#three-container #inventory-hud {
+  left: 18px;
+  bottom: 18px;
+  min-width: 190px;
+  max-width: min(300px, 60vw);
+  padding: 11px 14px;
+  border: 1px solid rgba(146,164,157,.23);
+  border-left: 2px solid rgba(175,63,55,.68);
+  border-radius: 2px;
+  background: linear-gradient(135deg, rgba(4,8,10,.86), rgba(5,8,9,.62));
+  color: #d2dcd6;
+  box-shadow: 0 10px 28px rgba(0,0,0,.28);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+  font: 10px/1.5 var(--mono, "Courier New", monospace);
+  letter-spacing: .06em;
+}
+#three-container #inventory-hud > div:first-child {
+  margin-bottom: 6px !important;
+  color: #82918b !important;
+  font-size: 8px;
+  letter-spacing: .2em;
+}
+#three-container #inv-items {
+  color: #d7e0dc;
+  overflow-wrap: anywhere;
+}
+#three-container #minimap-canvas {
+  top: 18px;
+  right: 18px;
+  width: clamp(104px, 14vw, 144px);
+  height: clamp(104px, 14vw, 144px);
+  border: 1px solid rgba(151,177,163,.45);
+  border-radius: 2px;
+  background: rgba(3,8,8,.78);
+  box-shadow: 0 12px 30px rgba(0,0,0,.36), inset 0 0 18px rgba(0,0,0,.3);
+  image-rendering: pixelated;
+}
+#three-container .keter-vhs-overlay {
+  opacity: .13;
+}
+@media (max-width: 600px) {
+  #keter-overlay {
+    justify-content: center;
+    padding: 10px 10px 34px;
+    background-position: 66% center;
+  }
+  #keter-overlay .keter-panel {
+    width: 100%;
+    max-height: calc(100dvh - 48px);
+    padding: 22px 17px;
+  }
+  #keter-main-menu .keter-title {
+    font-size: clamp(36px, 10vw, 48px);
+    letter-spacing: .045em;
+  }
+  .keter-status-strip { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 5px; }
+  .keter-status-cell { padding: 8px 6px; }
+  .keter-status-cell span { font-size: 8px; letter-spacing: .08em; }
+  .keter-status-cell b { font-size: 9px; }
+  .keter-alert-banner { align-items: flex-start; flex-direction: column; gap: 4px; }
+  #three-container #hud {
+    top: 9px;
+    left: 9px;
+    width: calc(100vw - 128px);
+    max-width: 225px;
+    padding: 9px 10px;
+    font-size: 9px;
+  }
+  #three-container #hud::before { margin-bottom: 6px; padding-bottom: 5px; }
+  #three-container #hud > div:nth-child(3) { display: none; }
+  #three-container #inventory-hud {
+    left: 9px;
+    bottom: 9px;
+    min-width: 0;
+    max-width: 62vw;
+    padding: 8px 10px;
+    font-size: 9px;
+  }
+  #three-container #minimap-canvas {
+    top: 9px;
+    right: 9px;
+    width: 104px;
+    height: 104px;
+  }
+  #three-container .crosshair { width: 15px; height: 15px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #keter-overlay { padding-top: 8px; padding-bottom: 30px; }
+  #keter-overlay .keter-panel { max-height: calc(100dvh - 38px); padding-top: 18px; padding-bottom: 16px; }
+  #three-container #hud > div:nth-child(3) { display: none; }
+  #three-container #inventory-hud { bottom: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #keter-overlay::before { animation: none !important; }
+}
