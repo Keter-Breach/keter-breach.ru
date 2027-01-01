@@ -611,7 +611,9 @@ const isLocked = () => {
 // === MOBILE TOUCH CONTROLS ===
 let mobileControlsRoot = null;
 function isTouchDevice() {
-  return (navigator.maxTouchPoints > 0) ||
+  const ua = navigator.userAgent || "";
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) ||
+    (navigator.maxTouchPoints > 0) ||
     (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
     ("ontouchstart" in window);
 }
@@ -677,12 +679,19 @@ function createMobileControls(container) {
   stick.addEventListener("lostpointercapture", resetStick);
   const look = root.querySelector("#keter-look-zone");
   let lookPointer = null;
-  look.addEventListener("pointerdown", e => { e.preventDefault(); lookPointer=e.pointerId; look.setPointerCapture(e.pointerId); });
+  let lastLookX = 0, lastLookY = 0;
+  look.addEventListener("pointerdown", e => {
+    e.preventDefault(); lookPointer=e.pointerId;
+    lastLookX=e.clientX; lastLookY=e.clientY;
+    look.setPointerCapture(e.pointerId);
+  });
   look.addEventListener("pointermove", e => {
     if(e.pointerId!==lookPointer || !camera) return;
     e.preventDefault();
-    camera.rotation.y -= e.movementX * .0042;
-    camera.rotation.x -= e.movementY * .0042;
+    const dx=e.clientX-lastLookX, dy=e.clientY-lastLookY;
+    lastLookX=e.clientX; lastLookY=e.clientY;
+    camera.rotation.y -= dx * .0042;
+    camera.rotation.x -= dy * .0042;
     camera.rotation.x = Math.max(-Math.PI/2.2,Math.min(Math.PI/2.2,camera.rotation.x));
   });
   const endLook = e => { if(e.pointerId===lookPointer) lookPointer=null; };
@@ -815,13 +824,19 @@ function init3DMode() {
     camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 1000);
     camera.rotation.order = 'YXZ'; // yaw отдельно от pitch: взгляд вверх не замедляет ходьбу
 
-    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    const mobileDevice = isTouchDevice();
+    renderer = new THREE.WebGLRenderer({
+      antialias: !mobileDevice,
+      alpha: false,
+      powerPreference: mobileDevice ? "low-power" : "high-performance"
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobileDevice ? 1 : 1.5));
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = !mobileDevice;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.physicallyCorrectLights = true;
+    renderer.physicallyCorrectLights = !mobileDevice;
     renderer.setSize(window.innerWidth, window.innerHeight);
     container.appendChild(renderer.domElement);
 
@@ -829,8 +844,8 @@ function init3DMode() {
 
     flashlight = new THREE.SpotLight(0xddeeff, 260, 32, Math.PI / 4.2, 0.58, 1.7);
     flashlight.position.set(0, 0, 0);
-    flashlight.castShadow = true;
-    flashlight.shadow.mapSize.set(1024, 1024);
+    flashlight.castShadow = !mobileDevice;
+    if (!mobileDevice) flashlight.shadow.mapSize.set(1024, 1024);
     flashlight.shadow.bias = -0.00025;
     flashlight.shadow.normalBias = 0.025;
     flashlight.target.position.set(0, 0, -1); // камера смотрит в -Z
@@ -850,6 +865,7 @@ function init3DMode() {
     hintEl = document.createElement('div');
     hintEl.style.cssText = base + "top:50%;margin-top:40px;";
     hintEl.textContent = "Управление: WASD + мышь";
+    if (isTouchDevice()) hintEl.style.display = "none";
     container.append(toastEl, hintEl);
     createMobileControls(container);
      const fx = document.createElement('div'); // VHS film grain, scanlines and signal tracking
@@ -1747,6 +1763,7 @@ function animate3D() {
 
   const locked = isLocked();
   if (hintEl) hintEl.style.display = isTouchDevice() ? "none" : (locked ? "none" : "block");
+  if (mobileControlsRoot) mobileControlsRoot.style.display = isTouchDevice() ? "block" : "none";
 
   // Медленное пробуждение: взгляд поднимается с пола лифта.
   if (wakeupActive) {
