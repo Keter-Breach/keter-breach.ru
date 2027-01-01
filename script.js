@@ -585,6 +585,141 @@ function makeDust() { // мелкая пыль и редкие частицы в
 // === 3. 3D ДВИЖОК ===
 let scene, camera, renderer, flashlight, world, hintEl, toastEl, firstPersonRig;
 let initialized = false;
+let elevatorIntro = null;
+
+function createOpeningElevator() {
+  const group = new THREE.Group();
+  group.name = "KETER_Opening_Elevator";
+  const steel = new THREE.MeshStandardMaterial({ color: 0x343b3e, roughness: 0.72, metalness: 0.68 });
+  const darkSteel = new THREE.MeshStandardMaterial({ color: 0x151a1c, roughness: 0.86, metalness: 0.42 });
+  const floorMat = new THREE.MeshStandardMaterial({ color: 0x24292a, roughness: 0.92, metalness: 0.22 });
+  const trim = new THREE.MeshStandardMaterial({ color: 0x737b79, roughness: 0.55, metalness: 0.78 });
+  const red = new THREE.MeshStandardMaterial({ color: 0x3a1112, emissive: 0x9d1515, emissiveIntensity: 0.65 });
+  const screen = new THREE.MeshStandardMaterial({ color: 0x07130f, emissive: 0x1b8c5c, emissiveIntensity: 0.8 });
+  const addBox = (material, w, h, d, x, y, z) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    group.add(mesh);
+    return mesh;
+  };
+
+  // Compact industrial cabin, roughly 3.4 x 3.0 metres.
+  addBox(floorMat, 3.4, 0.16, 4.4, 0, -0.08, 0);
+  addBox(darkSteel, 3.4, 0.16, 4.4, 0, 3.02, 0);
+  addBox(steel, 0.14, 3.0, 4.4, -1.7, 1.42, 0);
+  addBox(steel, 0.14, 3.0, 4.4, 1.7, 1.42, 0);
+  addBox(steel, 3.4, 3.0, 0.14, 0, 1.42, 2.2);
+  // Two closed front door leaves with a dark centre seam.
+  addBox(darkSteel, 1.66, 2.86, 0.12, -0.84, 1.42, -2.16);
+  addBox(darkSteel, 1.66, 2.86, 0.12, 0.84, 1.42, -2.16);
+  addBox(trim, 0.035, 2.88, 0.035, 0, 1.42, -2.08);
+  addBox(trim, 3.15, 0.055, 0.06, 0, 0.12, -2.08);
+  addBox(trim, 3.15, 0.055, 0.06, 0, 2.76, -2.08);
+
+  // Recessed ceiling light and emergency strips.
+  const ceilingPanel = addBox(new THREE.MeshStandardMaterial({
+    color: 0x6a716c, emissive: 0x849087, emissiveIntensity: 0.28, roughness: 0.6
+  }), 1.15, 0.035, 0.32, 0, 2.91, 0.15);
+  const cabinLight = new THREE.PointLight(0xb9c4bd, 1.15, 7, 2);
+  cabinLight.position.set(0, 2.55, 0.2);
+  group.add(cabinLight);
+  addBox(red, 0.48, 0.045, 0.08, -1.45, 2.55, -1.95);
+  addBox(red, 0.48, 0.045, 0.08, 1.45, 2.55, -1.95);
+
+  // Control panel on the right wall: floor indicator, call buttons and speaker grille.
+  addBox(darkSteel, 0.09, 1.28, 0.56, 1.58, 1.55, -0.55);
+  addBox(screen, 0.025, 0.25, 0.38, 1.525, 2.02, -0.55);
+  addBox(trim, 0.025, 0.045, 0.19, 1.51, 1.67, -0.55);
+  for (let i = 0; i < 3; i++) {
+    const buttonMat = new THREE.MeshStandardMaterial({
+      color: i === 0 ? 0x6a1718 : 0x343b3c,
+      emissive: i === 0 ? 0x8e1111 : 0x101414,
+      emissiveIntensity: i === 0 ? 0.45 : 0.05,
+      metalness: 0.55, roughness: 0.45
+    });
+    const button = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.035, 12), buttonMat);
+    button.rotation.z = Math.PI / 2;
+    button.position.set(1.49, 1.35 - i * 0.2, -0.55);
+    group.add(button);
+  }
+  for (let i = 0; i < 5; i++) addBox(trim, 0.018, 0.025, 0.025, 1.49, 0.88, -0.7 + i * 0.075);
+
+  // Handrails and scuffed kick plates.
+  addBox(trim, 0.07, 0.07, 2.45, -1.48, 1.02, 0.35);
+  addBox(trim, 0.07, 0.07, 2.45, 1.48, 1.02, 0.35);
+  addBox(darkSteel, 0.035, 0.42, 4.1, -1.61, 0.27, 0);
+  addBox(darkSteel, 0.035, 0.42, 4.1, 1.61, 0.27, 0);
+
+  const labelCanvas = document.createElement("canvas");
+  labelCanvas.width = 512; labelCanvas.height = 128;
+  const ctx = labelCanvas.getContext("2d");
+  ctx.fillStyle = "#101516"; ctx.fillRect(0, 0, 512, 128);
+  ctx.fillStyle = "#b9c0bd"; ctx.font = "bold 30px monospace";
+  ctx.fillText("SCP FOUNDATION  //  SERVICE LIFT", 20, 48);
+  ctx.fillStyle = "#a52b2b"; ctx.font = "bold 24px monospace";
+  ctx.fillText("AUTHORIZED PERSONNEL ONLY", 20, 88);
+  const labelTexture = new THREE.CanvasTexture(labelCanvas);
+  labelTexture.encoding = THREE.sRGBEncoding;
+  const label = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.42, 0.36),
+    new THREE.MeshBasicMaterial({ map: labelTexture, transparent: false })
+  );
+  label.position.set(0, 2.35, -2.075);
+  group.add(label);
+
+  scene.add(group);
+  return { group, cabinLight, ceilingPanel, startedAt: performance.now(), phase: "descent", elapsed: 0, blackout: null };
+}
+
+function updateOpeningElevator(delta, time) {
+  if (!elevatorIntro || !elevatorIntro.active) return;
+  const intro = elevatorIntro;
+  intro.elapsed += delta;
+  const t = intro.elapsed;
+
+  if (t < 2.8) {
+    // Uneasy stillness: only the fluorescent light flickers.
+    intro.cabinLight.intensity = 0.9 + Math.sin(time * 0.006) * 0.12;
+  } else if (t < 4.0) {
+    if (!intro.doorCue) { intro.doorCue = true; playSound("door"); }
+    intro.cabinLight.intensity = 0.72 + Math.random() * 0.18;
+    camera.rotation.z = Math.sin(time * 0.025) * 0.003;
+  } else if (t < 6.25) {
+    if (!intro.fallCue) { intro.fallCue = true; playSound("deny"); }
+    const fall = Math.min(1, (t - 4.0) / 2.25);
+    const acceleration = 1.8 + fall * 8.5;
+    intro.group.position.y -= delta * acceleration;
+    camera.position.y -= delta * acceleration;
+    camera.rotation.x = Math.sin(time * 0.035) * (0.025 + fall * 0.07);
+    camera.rotation.z = Math.sin(time * 0.048) * (0.018 + fall * 0.045);
+    intro.cabinLight.intensity = Math.random() < 0.12 ? 0.08 : 0.7 + Math.random() * 0.2;
+  } else if (t < 7.8) {
+    if (!intro.blackout) {
+      intro.blackout = document.createElement("div");
+      intro.blackout.style.cssText = "position:absolute;inset:0;background:#000;opacity:0;z-index:20;pointer-events:none;display:flex;align-items:center;justify-content:center;color:#8b9691;font:12px monospace;letter-spacing:3px;transition:opacity .45s;";
+      intro.blackout.textContent = "SIGNAL LOST";
+      document.getElementById("three-container").appendChild(intro.blackout);
+    }
+    intro.blackout.style.opacity = String(Math.min(1, (t - 6.25) / 0.55));
+    camera.rotation.x *= 0.92;
+    camera.rotation.z *= 0.88;
+  } else {
+    if (intro.group.parent) scene.remove(intro.group);
+    camera.position.set(0, 0.72, -8);
+    camera.rotation.set(0.22, Math.PI, 0);
+    if (intro.blackout && intro.blackout.parentNode) intro.blackout.parentNode.removeChild(intro.blackout);
+    intro.active = false;
+    elevatorIntro = null;
+    flashlight.intensity = 5.0;
+    wakeupProgress = 0;
+    wakeupActive = true;
+    camera.rotation.z = 0;
+    showToast("D-12 // ЛИФТ ОСТАНОВЛЕН. ВЫ НЕ ПОМНИТЕ, КАК ОКАЗАЛИСЬ ЗДЕСЬ.", 6200);
+  }
+}
+
 let flashlightOn = true, battery = 100;
 let lowBatteryStaticPlayed = false;
 let wakeupProgress = 0;
@@ -844,12 +979,15 @@ function init3DMode() {
   battery = 100; flashlightOn = true; flashlight.intensity = 5.0;
   if (firstPersonRig && firstPersonRig.userData.torchLens) firstPersonRig.userData.torchLens.material.emissiveIntensity = 0.3;
   velocity.set(0, 0, 0); openingDoors = [];
-  camera.position.set(0, 0.72, -8);
-  camera.rotation.set(0.22, Math.PI, 0); // first-person: видны руки охраны и ручной фонарь
+  camera.position.set(0, 1.58, 0);
+  camera.rotation.set(0, 0, 0); // стартуем лицом к дверям служебного лифта
   if (firstPersonRig) firstPersonRig.visible = true;
   wakeupProgress = 0;
-  wakeupActive = true;
-  showToast("ИНЦИДЕНТ KETER-19: лифт остановлен. Найдите карту L-1 и проверьте архивные терминалы.", 5200);
+  wakeupActive = false;
+  elevatorIntro = createOpeningElevator();
+  elevatorIntro.active = true;
+  flashlight.intensity = 1.6;
+  if (firstPersonRig && firstPersonRig.userData.torchLens) firstPersonRig.userData.torchLens.material.emissiveIntensity = 0.12;
   const batteryHUD = document.getElementById("battery-level");
   batteryHUD.textContent = "100%";
   batteryHUD.classList.remove("battery-low", "battery-critical");
@@ -1647,6 +1785,12 @@ function animate3D() {
 
   const locked = isLocked();
   hintEl.style.display = locked ? 'none' : 'block';
+
+  if (elevatorIntro && elevatorIntro.active) {
+    updateOpeningElevator(delta, time);
+    renderer.render(scene, camera);
+    return;
+  }
 
   // Медленное пробуждение: взгляд поднимается с пола лифта.
   if (wakeupActive) {
