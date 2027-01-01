@@ -2600,24 +2600,28 @@ renderChapter(1);
     try {
       if (typeof renderer === "undefined" || !renderer) return;
 
+      // Keep quality levels visibly distinct even on DPR=1 displays.
+      // Pixel ratio controls the WebGL drawing buffer; the canvas keeps its CSS size.
       const profile = {
-        low: { pixelRatio: 1, shadows: false },
-        medium: { pixelRatio: 1.5, shadows: false },
-        high: { pixelRatio: 2, shadows: false }
-      }[settings.quality];
+        low: { pixelRatio: 0.75, shadows: false },
+        medium: { pixelRatio: 1.0, shadows: false },
+        high: { pixelRatio: 1.5, shadows: true }
+      }[settings.quality] || {
+        pixelRatio: 1.0,
+        shadows: false
+      };
 
-      const ratio = Math.min(
-        window.devicePixelRatio || 1,
-        profile.pixelRatio
-      );
+      const ratio = profile.pixelRatio;
 
       renderer.setPixelRatio(ratio);
       renderer.setSize(window.innerWidth, window.innerHeight);
 
-      renderer.shadowMap.enabled = false;
+      // Shadow toggle is honored only by the High preset to protect weaker GPUs.
+      const shadowsEnabled = Boolean(settings.shadows && profile.shadows);
+      renderer.shadowMap.enabled = shadowsEnabled;
 
       if (typeof flashlight !== "undefined" && flashlight) {
-        flashlight.castShadow = false;
+        flashlight.castShadow = shadowsEnabled;
       }
 
       renderer.toneMappingExposure = settings.brightness * 0.92;
