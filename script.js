@@ -723,33 +723,30 @@ function loadImageTexture(path, material, repeatX = 1, repeatY = 1) {
 }
 
 function buildMaterials() {
-  // Стабильный набор материалов для стартовой карты D-12.
-  // Убираем внешние изображения, bump/roughness maps и повторяющиеся UV:
-  // на мобильных WebGL-драйверах они давали растяжение, пятна и нестабильную загрузку.
-  // Детализация окружения остаётся геометрической: панели, швы, решётки и оборудование.
-
+  // PBR-слой без внешних загрузок: процедурные карты уже входят в сборку.
+  // Используем только цветовые карты — без тяжёлых normal/bump и динамических теней.
   wallMaterial = new THREE.MeshStandardMaterial({
-    color: 0x454d4d, roughness: 0.96, metalness: 0.02
+    color: 0xd8d8d8, roughness: 0.96, metalness: 0.02
   });
   floorMaterial = new THREE.MeshStandardMaterial({
-    color: 0x292f32, roughness: 0.88, metalness: 0.18
+    color: 0x777777, roughness: 0.92, metalness: 0.12
   });
   doorMaterial = new THREE.MeshStandardMaterial({
-    color: 0x394341, roughness: 0.82, metalness: 0.22
+    color: 0xc4c8c2, roughness: 0.86, metalness: 0.18
   });
   tableMaterial = new THREE.MeshStandardMaterial({
-    color: 0x343331, roughness: 0.9, metalness: 0.04
+    color: 0xb8b8b8, roughness: 0.88, metalness: 0.16
   });
   serverMaterial = new THREE.MeshStandardMaterial({
-    color: 0x20292d, roughness: 0.72, metalness: 0.38
+    color: 0xb0b6b8, roughness: 0.76, metalness: 0.3
   });
 
   MAT = {
     ceil: new THREE.MeshStandardMaterial({
-      color: 0x252c30, roughness: 0.96, metalness: 0.04
+      color: 0xbfc5c7, roughness: 0.96, metalness: 0.04
     }),
     cab: new THREE.MeshStandardMaterial({
-      color: 0x30393b, roughness: 0.84, metalness: 0.24
+      color: 0xd0d0d0, roughness: 0.86, metalness: 0.2
     }),
     bed: new THREE.MeshStandardMaterial({
       color: 0x777f7c, roughness: 0.98, metalness: 0
@@ -772,6 +769,35 @@ function buildMaterials() {
       color: 0xb85a10, roughness: 0.8
     })
   };
+
+  // Canvas textures are local, cached by the browser and generated only once per scene.
+  const surfaceTextures = {
+    concrete: TEX.concrete(),
+    metal: TEX.metal(),
+    door: TEX.door(),
+    cab: TEX.cab(),
+    ceiling: TEX.ceil()
+  };
+  const maxAnisotropy = renderer && renderer.capabilities
+    ? Math.max(1, Math.min(2, renderer.capabilities.getMaxAnisotropy()))
+    : 1;
+  Object.values(surfaceTextures).forEach(texture => {
+    texture.anisotropy = maxAnisotropy;
+    texture.needsUpdate = true;
+  });
+
+  wallMaterial.map = surfaceTextures.concrete;
+  floorMaterial.map = surfaceTextures.concrete.clone();
+  floorMaterial.map.repeat.set(42, 68);
+  floorMaterial.map.needsUpdate = true;
+  doorMaterial.map = surfaceTextures.door;
+  tableMaterial.map = surfaceTextures.metal;
+  serverMaterial.map = surfaceTextures.metal;
+  MAT.ceil.map = surfaceTextures.ceiling;
+  MAT.cab.map = surfaceTextures.cab;
+
+  // Preserve the same texture scale on the lower technical floors.
+  MAT.surfaceTextures = surfaceTextures;
 }
 
 // Физически масштабируем UV по каждой грани. 4 world units = один повтор,
