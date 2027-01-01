@@ -2391,9 +2391,7 @@ function animate3D() {
     }
 
     // Движение относительно направления взгляда (только по горизонтали)
-    const speed = isSprinting ? 14.5 : 9.0;
-    velocity.x -= velocity.x * 10.0 * delta;
-    velocity.z -= velocity.z * 10.0 * delta;
+    const speed = isSprinting ? 7.4 : 4.4;
 
     let dirZ = Number(moveForward) - Number(moveBackward);
     let dirX = Number(moveRight) - Number(moveLeft);
@@ -2404,8 +2402,12 @@ function animate3D() {
       dirZ /= inputLength;
     }
     const sin = Math.sin(camera.rotation.y), cos = Math.cos(camera.rotation.y);
-    velocity.x += (-sin * dirZ + cos * dirX) * speed * delta;
-    velocity.z += (-cos * dirZ - sin * dirX) * speed * delta;
+    const targetVelocityX = (-sin * dirZ + cos * dirX) * speed;
+    const targetVelocityZ = (-cos * dirZ - sin * dirX) * speed;
+    const response = (dirX || dirZ) ? 16.0 : 22.0;
+    const blend = Math.min(1, response * delta);
+    velocity.x += (targetVelocityX - velocity.x) * blend;
+    velocity.z += (targetVelocityZ - velocity.z) * blend;
 
     const nx = camera.position.x + velocity.x * delta;
     const nz = camera.position.z + velocity.z * delta;
@@ -2559,7 +2561,7 @@ renderChapter(1);
     shadows: false,
     brightness: 0.95,
     renderScale: 1,
-    fieldOfView: 75,
+    fieldOfView: 90,
     contrast: 1,
     volume: 0.7,
     mouseSensitivity: 0.002,
@@ -2649,7 +2651,7 @@ renderChapter(1);
       merged.shadows = Boolean(merged.shadows);
       merged.brightness = clamp(Number(merged.brightness) || DEFAULT_SETTINGS.brightness, 0.65, 1.5);
       merged.renderScale = clamp(Number(merged.renderScale) || DEFAULT_SETTINGS.renderScale, 0.65, 1.15);
-      merged.fieldOfView = clamp(Number(merged.fieldOfView) || DEFAULT_SETTINGS.fieldOfView, 60, 100);
+      merged.fieldOfView = clamp(Number(merged.fieldOfView) || DEFAULT_SETTINGS.fieldOfView, 60, 110);
       merged.contrast = clamp(Number(merged.contrast) || DEFAULT_SETTINGS.contrast, 0.85, 1.25);
       merged.volume = clamp(Number(merged.volume) || 0, 0, 1);
       merged.mouseSensitivity = clamp(
@@ -3630,7 +3632,7 @@ renderChapter(1);
       id: "keter-fov",
       title: "Угол обзора",
       min: 60,
-      max: 100,
+      max: 110,
       step: 1,
       value: settings.fieldOfView,
       format: value => `${Math.round(Number(value))}°`,
