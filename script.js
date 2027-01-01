@@ -2841,36 +2841,34 @@ renderChapter(1);
   function startOrContinue() {
     if (pauseMenuButton) pauseMenuButton.style.display = "none";
     hideOverlay();
+    window.__keterPaused = false;
 
-    if (!sessionStarted) {
-      sessionStarted = true;
-      window.__keterPaused = false;
+    // Кнопка запуска должна вести сразу в 3D-геймплей, минуя текстовую
+    // страницу главы 1 и дополнительную кнопку «Войти в комплекс».
+    if (!sessionStarted) sessionStarted = true;
+
+    if (!is3DVisible()) {
       if (typeof renderChapter === "function") {
-        renderChapter(1);
+        renderChapter(2); // storyData[2].is3D -> init3DMode()
       }
-    } else if (is3DVisible()) {
-      // Захват мыши должен быть вызван действием пользователя. Используем тот же
-      // canvas, на котором запрашивается Pointer Lock при первом входе в 3D.
-      try {
-        const lockTarget = (typeof renderer !== "undefined" && renderer && renderer.domElement) || document.body;
-        const request = lockTarget.requestPointerLock();
-        if (request && typeof request.catch === "function") {
-          request.catch(() => {
-            window.__keterPaused = true;
-            showOverlay(menuPanel);
-            setStatus("Не удалось захватить мышь. Нажмите, чтобы повторить.");
-          });
-        }
-      } catch (error) {
-        window.__keterPaused = true;
-        showOverlay(menuPanel);
-        setStatus("Не удалось захватить мышь. Нажмите, чтобы повторить.");
+      return;
+    }
+
+    // При возвращении из паузы повторно захватываем мышь по действию пользователя.
+    try {
+      const lockTarget = (typeof renderer !== "undefined" && renderer && renderer.domElement) || document.body;
+      const request = lockTarget.requestPointerLock();
+      if (request && typeof request.catch === "function") {
+        request.catch(() => {
+          window.__keterPaused = true;
+          showOverlay(menuPanel);
+          setStatus("Не удалось захватить мышь. Нажмите, чтобы повторить.");
+        });
       }
-    } else {
-      window.__keterPaused = false;
-      if (typeof renderChapter === "function") {
-        renderChapter(1);
-      }
+    } catch (error) {
+      window.__keterPaused = true;
+      showOverlay(menuPanel);
+      setStatus("Не удалось захватить мышь. Нажмите, чтобы повторить.");
     }
   }
 
