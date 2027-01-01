@@ -1,5 +1,5 @@
 name: Build Android APK
-# Android movement/camera tuning validation
+# Android movement/camera + procedural material quality validation
 on:
   workflow_dispatch:
   push:
@@ -7,6 +7,7 @@ on:
       - feat/keter-android-apk-v2
       - fix/android-black-screen-v3
       - tune/android-movement-camera-v1
+      - visual/material-pass-v1
 permissions:
   contents: read
 jobs:
