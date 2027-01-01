@@ -2457,6 +2457,212 @@ renderChapter(1);
       }
     `;
 
+    style.textContent += `
+      /* Cinematic launch-screen redesign */
+      #keter-overlay {
+        align-items: center;
+        justify-content: flex-start;
+        padding: clamp(18px, 5vw, 76px);
+        background:
+          linear-gradient(90deg, rgba(1,4,5,.94) 0%, rgba(2,5,6,.82) 31%, rgba(2,5,6,.24) 68%, rgba(0,0,0,.42) 100%),
+          linear-gradient(0deg, rgba(0,0,0,.78), transparent 42%, rgba(0,0,0,.22)),
+          url("menu-background.svg") center / cover no-repeat,
+          #020405;
+      }
+      #keter-overlay::before {
+        opacity: .2;
+        background-image:
+          repeating-linear-gradient(0deg, rgba(210,230,220,.08) 0 1px, transparent 1px 4px),
+          linear-gradient(90deg, rgba(255,35,28,.05), transparent 35% 80%, rgba(30,120,150,.04));
+      }
+      #keter-overlay::after {
+        content: "PROJECT KETER  //  D-12 FACILITY  //  AUTHORIZED PERSONNEL ONLY";
+        left: clamp(18px, 5vw, 76px);
+        right: clamp(18px, 5vw, 76px);
+        bottom: 20px;
+        text-align: left;
+        letter-spacing: 2.2px;
+        color: rgba(170,190,178,.48);
+      }
+      #keter-main-menu.keter-launch-screen {
+        width: min(100%, 520px);
+        max-height: calc(100vh - 60px);
+        overflow-y: auto;
+        padding: 0;
+        margin: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
+      #keter-main-menu.keter-launch-screen::before,
+      #keter-main-menu.keter-launch-screen::after { display: none; }
+      .keter-launch-insignia {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        margin-bottom: clamp(28px, 5vh, 58px);
+        color: rgba(202,216,207,.68);
+        font: 9px/1.6 "Courier New", monospace;
+        letter-spacing: 2px;
+      }
+      .keter-insignia-ring {
+        display: grid;
+        place-items: center;
+        width: 43px;
+        height: 43px;
+        border: 1px solid rgba(205,220,210,.56);
+        border-radius: 50%;
+        color: #e2e8e2;
+        font: 700 23px Georgia, serif;
+        box-shadow: 0 0 22px rgba(180,205,190,.08), inset 0 0 0 4px rgba(200,220,205,.06);
+      }
+      .keter-insignia-copy b { color: #dce5dc; font-weight: 400; }
+      #keter-main-menu .keter-eyebrow {
+        margin-bottom: 12px;
+        color: #a4b5a9;
+        font-size: 10px;
+        letter-spacing: 4px;
+      }
+      #keter-main-menu .keter-title {
+        margin: 0 0 12px;
+        color: #f0f3ef;
+        font: 800 clamp(42px, 6vw, 68px)/.98 Arial, Helvetica, sans-serif;
+        letter-spacing: .035em;
+        text-shadow: 0 3px 28px rgba(0,0,0,.9), 2px 0 rgba(150,25,22,.22);
+      }
+      #keter-main-menu .keter-subtitle {
+        max-width: 39ch;
+        margin-bottom: 24px;
+        color: #9aa79f;
+        font-size: 11px;
+        letter-spacing: 1.1px;
+      }
+      .keter-menu-meta { max-width: 450px; }
+      .keter-status-strip {
+        display: flex;
+        gap: 0;
+        margin: 0 0 14px;
+        border-top: 1px solid rgba(165,190,174,.22);
+        border-bottom: 1px solid rgba(165,190,174,.22);
+      }
+      .keter-status-cell {
+        flex: 1;
+        padding: 9px 10px;
+        border: 0;
+        border-right: 1px solid rgba(165,190,174,.14);
+        background: rgba(2,6,6,.25);
+      }
+      .keter-status-cell:first-child { padding-left: 0; }
+      .keter-status-cell:last-child { border-right: 0; }
+      .keter-status-cell span { color: #7d9184; font-size: 8px; letter-spacing: 1.6px; }
+      .keter-status-cell b { color: #d3ded5; font-size: 9px; font-weight: 500; letter-spacing: .8px; }
+      .keter-status-cell b.warning { color: #d28a75; }
+      .keter-alert-banner {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 3px;
+        margin: 0 0 22px;
+        padding: 8px 11px;
+        border: 0;
+        border-left: 2px solid #a93c35;
+        background: linear-gradient(90deg, rgba(92,23,20,.32), rgba(0,0,0,0));
+        color: #b7a39c;
+        font-size: 9px;
+        letter-spacing: 1px;
+      }
+      .keter-alert-banner b { font-size: 9px; letter-spacing: 2px; }
+      .keter-launch-nav { width: min(100%, 390px); margin-top: 4px; }
+      .keter-launch-label {
+        margin-bottom: 7px;
+        color: #7e9184;
+        font-size: 9px;
+        letter-spacing: 2.8px;
+      }
+      #keter-main-menu .keter-button {
+        min-height: 48px;
+        margin-top: 7px;
+        padding: 13px 17px;
+        border: 1px solid rgba(151,177,158,.24);
+        background: linear-gradient(90deg, rgba(8,15,13,.9), rgba(5,9,9,.48));
+        color: #dce5de;
+        font-size: 11px;
+        letter-spacing: 2px;
+        text-align: left;
+      }
+      #keter-main-menu .keter-button::after {
+        content: "↗";
+        float: right;
+        color: #84988a;
+      }
+      #keter-main-menu .keter-button:hover,
+      #keter-main-menu .keter-button:focus-visible {
+        transform: translateX(5px);
+        border-color: rgba(192,215,197,.68);
+        background: linear-gradient(90deg, rgba(35,52,42,.94), rgba(8,14,12,.72));
+        color: #f1f5f0;
+        box-shadow: inset 3px 0 #c0d8c6, 0 0 24px rgba(150,190,160,.07);
+      }
+      #keter-main-menu .keter-button.primary {
+        border-color: #b6c8b9;
+        background: #d3ded4;
+        color: #101713;
+        font-weight: 700;
+      }
+      #keter-main-menu .keter-button.primary::after { color: #24352a; }
+      #keter-main-menu .keter-button.primary:hover {
+        background: #edf3ed;
+        color: #080e0a;
+      }
+      #keter-main-menu .keter-divider {
+        width: min(100%, 390px);
+        margin: 18px 0 10px;
+        background: linear-gradient(90deg, rgba(160,185,168,.34), transparent);
+      }
+      #keter-main-menu .keter-controls {
+        max-width: 390px;
+        color: rgba(168,185,174,.55);
+        font-size: 9px;
+        letter-spacing: .7px;
+      }
+      #keter-main-menu .keter-terminal-footer {
+        max-width: 450px;
+        margin-top: 14px;
+        border-color: rgba(165,190,174,.14);
+        color: rgba(143,163,149,.45);
+        font-size: 8px;
+        letter-spacing: 1.3px;
+      }
+      #keter-settings {
+        border-color: rgba(140,170,148,.42);
+        background: rgba(3,8,7,.96);
+      }
+      @media (max-width: 720px) {
+        #keter-overlay {
+          align-items: flex-end;
+          justify-content: center;
+          padding: 24px 18px 52px;
+          background-position: 58% center;
+        }
+        #keter-main-menu.keter-launch-screen {
+          width: min(100%, 520px);
+          max-height: calc(100vh - 72px);
+        }
+        .keter-launch-insignia { margin-bottom: 24px; }
+        #keter-main-menu .keter-title { font-size: clamp(39px, 11vw, 58px); }
+        .keter-status-cell { display: block; padding: 8px 6px; }
+        .keter-status-cell span { display: block; margin-bottom: 4px; }
+        .keter-status-cell b { display: block; font-size: 8px; }
+      }
+      @media (max-width: 390px) {
+        .keter-launch-insignia { margin-bottom: 18px; }
+        #keter-main-menu .keter-subtitle { margin-bottom: 15px; }
+        .keter-status-cell b { letter-spacing: 0; }
+        #keter-main-menu .keter-button { min-height: 43px; padding: 11px 13px; }
+      }
+    `;
     document.head.appendChild(style);
   }
 
@@ -2516,10 +2722,16 @@ renderChapter(1);
 
     menuPanel = makePanel(
       "keter-main-menu",
-      "SCP FOUNDATION  /  INTERNAL TERMINAL  /  D-12",
+      "SCP FOUNDATION  /  CLASSIFIED ACCESS",
       "PROJECT: KETER",
-      "СИСТЕМА СДЕРЖИВАНИЯ НЕСТАБИЛЬНА. СВЯЗЬ С ПОВЕРХНОСТЬЮ ПОТЕРЯНА."
+      "ОБЪЕКТ D-12  //  ПОДЗЕМНЫЙ ИССЛЕДОВАТЕЛЬСКИЙ КОМПЛЕКС"
     );
+    menuPanel.classList.add("keter-launch-screen");
+
+    const insignia = document.createElement("div");
+    insignia.className = "keter-launch-insignia";
+    insignia.innerHTML = "<span class='keter-insignia-ring'>K</span><span class='keter-insignia-copy'>SECURITY DIVISION<br><b>FACILITY ACCESS TERMINAL</b></span>";
+    menuPanel.insertBefore(insignia, menuPanel.firstChild);
 
     const statusStrip = document.createElement("div");
     statusStrip.className = "keter-status-strip";
@@ -2538,38 +2750,50 @@ renderChapter(1);
       item.append(small, strong);
       statusStrip.appendChild(item);
     });
-    menuPanel.appendChild(statusStrip);
+    const menuMeta = document.createElement("div");
+    menuMeta.className = "keter-menu-meta";
+    menuMeta.appendChild(statusStrip);
 
     const alertBanner = document.createElement("div");
     alertBanner.className = "keter-alert-banner";
     alertBanner.innerHTML = "<b>! АВАРИЙНЫЙ ПРОТОКОЛ</b><span>Внутренняя сеть недоступна. Последний пакет данных получен 00:17:43 назад.</span>";
-    menuPanel.appendChild(alertBanner);
+    menuMeta.appendChild(alertBanner);
+    menuPanel.appendChild(menuMeta);
 
-    menuPanel.appendChild(
-      makeButton("▶  НАЧАТЬ / ПРОДОЛЖИТЬ", startOrContinue, true)
+    const launchNav = document.createElement("div");
+    launchNav.className = "keter-launch-nav";
+    const launchLabel = document.createElement("div");
+    launchLabel.className = "keter-launch-label";
+    launchLabel.textContent = "ОСНОВНОЙ ДОСТУП";
+    launchNav.appendChild(launchLabel);
+
+    launchNav.appendChild(
+      makeButton("НАЧАТЬ ИГРУ", startOrContinue, true)
     );
 
-    menuPanel.appendChild(
-      makeButton("＋  НОВАЯ ИГРА", newGame)
+    launchNav.appendChild(
+      makeButton("НОВАЯ ИГРА", newGame)
     );
 
     pauseMenuButton = makeButton("↩  В ГЛАВНОЕ МЕНЮ", returnToMainMenu);
     pauseMenuButton.style.display = "none";
-    menuPanel.appendChild(pauseMenuButton);
+    launchNav.appendChild(pauseMenuButton);
 
-    menuPanel.appendChild(
-      makeButton("▤  ДОСЬЕ КЛЮЧЕВЫХ СОТРУДНИКОВ", () => {
+    launchNav.appendChild(
+      makeButton("ДОСЬЕ СОТРУДНИКОВ", () => {
         hideOverlay();
         sessionStarted = true;
         if (typeof renderChapter === "function") renderChapter("PERSONNEL_DOSSIER");
       })
     );
 
-    menuPanel.appendChild(
-      makeButton("⚙  НАСТРОЙКИ", () => {
+    launchNav.appendChild(
+      makeButton("НАСТРОЙКИ", () => {
         showOverlay(settingsPanel);
       })
     );
+
+    menuPanel.appendChild(launchNav);
 
     const divider = document.createElement("div");
     divider.className = "keter-divider";
