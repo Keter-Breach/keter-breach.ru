@@ -710,8 +710,8 @@ function init3DMode() {
 
     scene = new THREE.Scene();
     // Lift the baseline visibility for integrated laptop GPUs/displays.
-    scene.background = new THREE.Color(0x111719);
-    scene.fog = new THREE.FogExp2(0x111719, 0.034);
+    scene.background = new THREE.Color(0x1a2021);
+    scene.fog = new THREE.FogExp2(0x1a2021, 0.012);
 
     camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 1000);
     camera.rotation.order = 'YXZ'; // yaw отдельно от pitch: взгляд вверх не замедляет ходьбу
@@ -719,7 +719,7 @@ function init3DMode() {
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.18;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.physicallyCorrectLights = true;
@@ -740,8 +740,8 @@ function init3DMode() {
     firstPersonRig = createFirstPersonRig();
     flashlight.position.set(0.38, -0.48, -1.28);
     flashlight.target.position.set(0.38, -0.44, -5.5);
-    scene.add(new THREE.HemisphereLight(0x71818b, 0x100f0d, 0.42));
-    scene.add(new THREE.AmbientLight(0x6d777b, 0.12));
+    scene.add(new THREE.HemisphereLight(0x89969a, 0x171716, 0.68));
+    scene.add(new THREE.AmbientLight(0x7d8988, 0.24));
 
     // Подсказки поверх игры (вместо alert, который ломал pointer lock)
     const base = "position:absolute;left:50%;transform:translateX(-50%);padding:10px 18px;" +
@@ -841,7 +841,7 @@ function init3DMode() {
 
   createDistantApparition();
 
-  battery = 100; flashlightOn = true; flashlight.intensity = 5.0;
+  battery = 100; flashlightOn = true; flashlight.intensity = 8.0;
   if (firstPersonRig && firstPersonRig.userData.torchLens) firstPersonRig.userData.torchLens.material.emissiveIntensity = 0.3;
   velocity.set(0, 0, 0); openingDoors = [];
   camera.position.set(0, 0.72, -8);
@@ -2771,15 +2771,15 @@ renderChapter(1);
         flashlight.castShadow = shadowsEnabled;
       }
 
-      renderer.toneMappingExposure = settings.brightness * 0.92;
+      renderer.toneMappingExposure = settings.brightness * 1.15;
 
       const container = el("three-container");
       if (container) {
         // Связываем ползунок экспозиции и с постобработочным фильтром,
         // чтобы настройка была заметна даже в затемнённой VHS-сцене.
-        const displayBrightness = clamp(settings.brightness / 0.95 * 0.78, 0.55, 1.25);
+        const displayBrightness = clamp(settings.brightness / 0.95, 0.72, 1.3);
         container.style.filter =
-          `contrast(1.16) brightness(${displayBrightness.toFixed(2)}) sepia(0.18) saturate(0.58)`;
+          `contrast(1.08) brightness(${displayBrightness.toFixed(2)}) sepia(0.08) saturate(0.76)`;
       }
     } catch (error) {
       console.warn("[KETER] Не удалось применить графику:", error);
