@@ -3156,8 +3156,17 @@ renderChapter(1);
     overlay.classList.remove("keter-hidden");
   }
 
+  // Освобождаем WebGL-контекст 3D-меню перед запуском игровой сцены.
+  // Android WebView часто имеет жёсткий лимит активных WebGL-контекстов.
+  let disposeMenuScene = null;
+
   function hideOverlay() {
     overlay.classList.add("keter-hidden");
+    if (disposeMenuScene) {
+      const dispose = disposeMenuScene;
+      disposeMenuScene = null;
+      dispose();
+    }
   }
 
   function createMenuScene() {
@@ -3318,6 +3327,25 @@ renderChapter(1);
       renderer.setSize(window.innerWidth, window.innerHeight);
     };
     window.addEventListener("resize", onResize, { passive: true });
+
+    disposeMenuScene = () => {
+      if (disposed) return;
+      disposed = true;
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", onResize);
+      menuScene.traverse(object => {
+        if (object.geometry && typeof object.geometry.dispose === "function") object.geometry.dispose();
+        const materials = object.material
+          ? (Array.isArray(object.material) ? object.material : [object.material])
+          : [];
+        materials.forEach(material => {
+          if (material && typeof material.dispose === "function") material.dispose();
+        });
+      });
+      world.remove();
+      renderer.dispose();
+      if (typeof renderer.forceContextLoss === "function") renderer.forceContextLoss();
+    };
   }
 
   function createMenu() {
