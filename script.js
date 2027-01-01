@@ -1751,6 +1751,7 @@ function animate3D() {
   if (document.getElementById("three-container").classList.contains("hidden")) return;
   requestAnimationFrame(animate3D);
 
+  try {
   // Меню паузы замораживает симуляцию, но оставляет цикл рендера готовым к продолжению.
   if (window.__keterPaused) {
     prevTime = performance.now();
@@ -1893,8 +1894,27 @@ function animate3D() {
     p.needsUpdate = true;
   }
 
-  drawMinimap();
-  renderer.render(scene, camera);
+  // Ошибка HUD/мини-карты не должна останавливать 3D-рендер.
+  try {
+    drawMinimap();
+  } catch (error) {
+    console.error("[KETER] Ошибка мини-карты:", error);
+  }
+  } catch (error) {
+    console.error("[KETER] Ошибка игрового кадра:", error);
+    if (!window.__keterFrameErrorShown) {
+      window.__keterFrameErrorShown = true;
+      if (typeof showToast === "function") showToast("СБОЙ СИСТЕМЫ ОТОБРАЖЕНИЯ. СМОТРИТЕ КОНСОЛЬ.", 7000);
+    }
+  } finally {
+    // Даже если обновление HUD или игровой логики упало, сцена всё равно
+    // должна быть выведена на экран, а цикл продолжит работать.
+    try {
+      if (renderer && scene && camera) renderer.render(scene, camera);
+    } catch (renderError) {
+      console.error("[KETER] Ошибка WebGL render:", renderError);
+    }
+  }
 }
 
 // Старт
@@ -3072,9 +3092,29 @@ renderChapter(1);
     originalInit3DMode = init3DMode;
 
     init3DMode = function () {
-      originalInit3DMode();
-      applyGraphicsSettings();
-      startVhsAmbient();
+      try {
+        originalInit3DMode();
+        applyGraphicsSettings();
+        startVhsAmbient();
+      } catch (error) {
+        console.error("[KETER] Не удалось полностью создать 3D-сцену:", error);
+        const container = el("three-container");
+        if (container) {
+          let diagnostic = el("keter-render-error");
+          if (!diagnostic) {
+            diagnostic = document.createElement("div");
+            diagnostic.id = "keter-render-error";
+            diagnostic.style.cssText = "position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;width:min(90vw,520px);padding:18px;background:rgba(8,10,12,.94);border:1px solid #a9443d;color:#f0d9d5;font:12px/1.6 monospace;white-space:pre-wrap;pointer-events:none";
+            container.appendChild(diagnostic);
+          }
+          diagnostic.textContent = "ОШИБКА СОЗДАНИЯ СЦЕНЫ D-12\\n" + (error && error.message ? error.message : String(error));
+        }
+        try {
+          if (renderer && scene && camera) renderer.render(scene, camera);
+        } catch (renderError) {
+          console.error("[KETER] Резервный рендер также завершился ошибкой:", renderError);
+        }
+      }
     };
 
     // Применяем чувствительность мыши, не меняя механику камеры.
