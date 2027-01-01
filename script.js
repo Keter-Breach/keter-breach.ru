@@ -607,6 +607,103 @@ const isLocked = () => {
     (!!canvas && document.pointerLockElement === canvas);
 };
 
+
+// === MOBILE TOUCH CONTROLS ===
+let mobileControlsRoot = null;
+function isTouchDevice() {
+  return (navigator.maxTouchPoints > 0) ||
+    (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+    ("ontouchstart" in window);
+}
+function createMobileControls(container) {
+  if (!isTouchDevice() || mobileControlsRoot) return;
+  const style = document.createElement("style");
+  style.id = "keter-mobile-controls-style";
+  style.textContent = [
+    "#keter-mobile-controls{position:absolute;inset:0;z-index:12;pointer-events:none;touch-action:none}",
+    "#keter-look-zone{position:absolute;left:42%;top:8%;right:0;bottom:25%;pointer-events:auto;touch-action:none}",
+    ".keter-touch-stick{position:absolute;left:22px;bottom:26px;width:142px;height:142px;border:1px solid rgba(180,205,190,.48);border-radius:50%;background:rgba(5,12,10,.30);pointer-events:auto;touch-action:none}",
+    ".keter-touch-stick:before{content:'';position:absolute;inset:25%;border:1px solid rgba(180,205,190,.18);border-radius:50%}",
+    ".keter-touch-knob{position:absolute;width:58px;height:58px;left:42px;top:42px;border:1px solid rgba(190,220,200,.8);border-radius:50%;background:rgba(45,75,60,.62)}",
+    ".keter-touch-actions{position:absolute;right:18px;bottom:22px;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none}",
+    ".keter-touch-row{display:flex;gap:10px;pointer-events:none}",
+    ".keter-touch-btn{min-width:62px;height:58px;padding:0 12px;border:1px solid rgba(170,205,180,.62);border-radius:10px;color:#e4eee6;background:rgba(5,12,10,.78);font:700 11px/1.1 Courier New,monospace;pointer-events:auto;touch-action:none}",
+    ".keter-touch-btn:active,.keter-touch-btn.active{background:rgba(35,85,57,.95);border-color:#8bcca0}",
+    ".keter-touch-btn.interact{min-width:82px;height:68px;border-color:rgba(0,255,102,.72);color:#aaffc1}",
+    "@media(orientation:portrait){.keter-touch-stick{width:122px;height:122px;left:14px;bottom:18px}.keter-touch-knob{width:50px;height:50px;left:35px;top:35px}.keter-touch-actions{right:12px;bottom:16px;gap:8px}.keter-touch-btn{min-width:54px;height:52px;padding:0 8px;font-size:10px}.keter-touch-btn.interact{min-width:72px;height:62px}#hud{top:8px!important;left:8px!important;padding:8px 10px!important;font-size:10px!important}#minimap-canvas{top:8px!important;right:8px!important;width:86px;height:86px}#inventory-hud{bottom:8px!important;left:8px!important;padding:7px 9px!important;font-size:10px!important}}",
+    "@media(max-height:430px){.keter-touch-stick{width:112px;height:112px;bottom:12px}.keter-touch-knob{left:32px;top:32px;width:46px;height:46px}.keter-touch-btn{height:48px}.keter-touch-btn.interact{height:56px}}"
+  ].join("");
+  document.head.appendChild(style);
+  const root = document.createElement("div");
+  root.id = "keter-mobile-controls";
+  root.innerHTML = '<div id="keter-look-zone" aria-label="Обзор свайпом"></div>' +
+    '<div class="keter-touch-stick" id="keter-touch-stick"><div class="keter-touch-knob" id="keter-touch-knob"></div></div>' +
+    '<div class="keter-touch-actions"><button class="keter-touch-btn interact" data-action="interact">ВЗАИМ.<br>E</button>' +
+    '<div class="keter-touch-row"><button class="keter-touch-btn" data-action="flashlight">ФОНАРЬ<br>F</button>' +
+    '<button class="keter-touch-btn" data-action="sprint">БЕГ<br>⇧</button></div></div>';
+  container.appendChild(root);
+  mobileControlsRoot = root;
+  const stick = root.querySelector("#keter-touch-stick");
+  const knob = root.querySelector("#keter-touch-knob");
+  let stickPointer = null;
+  const resetStick = () => {
+    moveForward = moveBackward = moveLeft = moveRight = false;
+    stickPointer = null;
+    knob.style.transform = "translate(0px,0px)";
+  };
+  const updateStick = e => {
+    const rect = stick.getBoundingClientRect();
+    const cx = rect.left + rect.width/2, cy = rect.top + rect.height/2;
+    const max = rect.width * .31;
+    let dx = e.clientX-cx, dy = e.clientY-cy;
+    const len = Math.hypot(dx,dy);
+    if (len > max) { dx = dx/len*max; dy = dy/len*max; }
+    knob.style.transform = "translate(" + dx + "px," + dy + "px)";
+    const nx = dx/max, ny = dy/max;
+    moveLeft = nx < -.22; moveRight = nx > .22;
+    moveForward = ny < -.22; moveBackward = ny > .22;
+  };
+  stick.addEventListener("pointerdown", e => {
+    e.preventDefault(); e.stopPropagation();
+    stickPointer = e.pointerId; stick.setPointerCapture(e.pointerId); updateStick(e);
+  });
+  stick.addEventListener("pointermove", e => {
+    if (e.pointerId === stickPointer) { e.preventDefault(); updateStick(e); }
+  });
+  stick.addEventListener("pointerup", e => { if(e.pointerId===stickPointer) resetStick(); });
+  stick.addEventListener("pointercancel", resetStick);
+  stick.addEventListener("lostpointercapture", resetStick);
+  const look = root.querySelector("#keter-look-zone");
+  let lookPointer = null;
+  look.addEventListener("pointerdown", e => { e.preventDefault(); lookPointer=e.pointerId; look.setPointerCapture(e.pointerId); });
+  look.addEventListener("pointermove", e => {
+    if(e.pointerId!==lookPointer || !camera) return;
+    e.preventDefault();
+    camera.rotation.y -= e.movementX * .0042;
+    camera.rotation.x -= e.movementY * .0042;
+    camera.rotation.x = Math.max(-Math.PI/2.2,Math.min(Math.PI/2.2,camera.rotation.x));
+  });
+  const endLook = e => { if(e.pointerId===lookPointer) lookPointer=null; };
+  look.addEventListener("pointerup",endLook); look.addEventListener("pointercancel",endLook);
+  root.querySelectorAll("[data-action]").forEach(btn => {
+    const action=btn.dataset.action;
+    if(action==="sprint"){
+      const setSprint=state=>{isSprinting=state;btn.classList.toggle("active",state);};
+      btn.addEventListener("pointerdown",e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);setSprint(true);});
+      ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>btn.addEventListener(ev,()=>setSprint(false)));
+    } else {
+      btn.addEventListener("pointerdown",e=>{
+        e.preventDefault();e.stopPropagation();
+        if(action==="flashlight") toggleFlashlight();
+        if(action==="interact") interact3D();
+        btn.classList.add("active");
+      });
+      ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>btn.addEventListener(ev,()=>btn.classList.remove("active")));
+    }
+  });
+  window.addEventListener("blur",resetStick);
+}
+
 function showToast(text, ms = 2500) {
   toastEl.textContent = text;
   toastEl.style.opacity = 1;
@@ -750,8 +847,9 @@ function init3DMode() {
     toastEl.style.cssText = base + "bottom:90px;opacity:0;transition:opacity .3s;";
     hintEl = document.createElement('div');
     hintEl.style.cssText = base + "top:50%;margin-top:40px;";
-    hintEl.textContent = "Кликните, чтобы управлять";
+    hintEl.textContent = "Управление: WASD + мышь";
     container.append(toastEl, hintEl);
+    createMobileControls(container);
      const fx = document.createElement('div'); // VHS film grain, scanlines and signal tracking
      fx.className = 'keter-vhs-overlay';
      fx.setAttribute('aria-hidden', 'true');
@@ -1646,7 +1744,7 @@ function animate3D() {
   prevTime = time;
 
   const locked = isLocked();
-  hintEl.style.display = locked ? 'none' : 'block';
+  if (hintEl) hintEl.style.display = isTouchDevice() ? "none" : (locked ? "none" : "block");
 
   // Медленное пробуждение: взгляд поднимается с пола лифта.
   if (wakeupActive) {
