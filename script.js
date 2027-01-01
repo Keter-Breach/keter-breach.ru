@@ -643,6 +643,8 @@ function createMobileControls(container) {
     '<button class="keter-touch-btn" data-action="sprint">БЕГ<br>⇧</button></div></div>';
   container.appendChild(root);
   mobileControlsRoot = root;
+  const controlsHint = document.querySelector("#hud > div:last-child");
+  if (controlsHint) controlsHint.innerHTML = "Джойстик — движение<br>Свайп справа — обзор<br>Кнопки — действия";
   const stick = root.querySelector("#keter-touch-stick");
   const knob = root.querySelector("#keter-touch-knob");
   let stickPointer = null;
